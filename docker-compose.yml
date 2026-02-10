@@ -1,0 +1,30 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports: ["9090:9090"]
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+
+  antifraud-service:
+    build: ./services/antifraud
+    ports: ["8081:8080"]
+
+  ledger-service:
+    build: ./services/ledger
+    ports: ["8082:8080"]
+
+  payment-service:
+    build: ./services/payment
+    ports: ["8080:8080"]
+    environment:
+      - ANTIFRAUD_SERVICE_URL=http://antifraud-service:8080
+      - LEDGER_SERVICE_URL=http://ledger-service:8080
+    depends_on:
+      - antifraud-service
+      - ledger-service
+
+volumes: {}
